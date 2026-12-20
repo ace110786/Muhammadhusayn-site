@@ -313,17 +313,27 @@ footer .in{border-top:1px solid rgba(255,255,255,.25);padding-top:16px}
 .motion section,.motion .nums,.motion .cta{perspective:1100px}
 .motion .tilt{will-change:transform}
 .motion .hero3-text,.motion .hero3-bg{will-change:transform}
-/* Scroll-driven spin: frames from the 360 spin booth (event logo cropped out), scrubbed by scroll */
-.spin{position:relative;height:340vh;background:#07030d;color:#fff;padding:0}
-.spin-stick{position:sticky;top:55px;height:calc(100vh - 55px);height:calc(100svh - 55px);overflow:hidden;display:grid;grid-template-columns:1fr;align-items:center;max-width:1040px;margin:0 auto;padding:0 20px;gap:24px}
-.spin-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 55% at 50% 60%,rgba(176,21,143,.35),transparent 70%),radial-gradient(40% 40% at 60% 85%,rgba(0,163,180,.25),transparent 70%)}
-.spin-stage{position:relative;height:100%;display:flex;align-items:center;justify-content:center;perspective:1200px}
-.spin-canvas{display:block;height:min(86%,760px);aspect-ratio:540/746;max-width:100%;border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);background:#111 center/cover no-repeat;will-change:transform}
-@media (max-width:760px){
-  .spin-stick{grid-template-columns:1fr;grid-template-rows:1fr auto;gap:0;padding:0}
-  .spin-stage{grid-row:1/-1;grid-column:1}
-  .spin-canvas{height:100%;width:100%;aspect-ratio:auto;border-radius:0;box-shadow:none;object-fit:cover}
+/* Spin backdrop: the 360 spin-booth frames sit behind the whole page and turn as you scroll from the hero to the footer */
+body{background:#07030d}
+.spinbg{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(55% 50% at 50% 55%,rgba(176,21,143,.32),transparent 70%),radial-gradient(40% 40% at 55% 85%,rgba(0,163,180,.22),transparent 70%),#07030d;opacity:0;transition:opacity .6s}
+.spinbg.on{opacity:1}
+.spinbg canvas{display:block;width:100%;height:100%}
+main,footer{position:relative;z-index:1}
+.bar{z-index:5}
+main > section,main > .nums,main > .cta,main > .hero3{position:relative}
+main > section{background:rgba(255,255,255,.93)}
+main > section.alt{background:rgba(248,242,248,.93)}
+main > section.case{background:rgba(0,0,0,.82)}
+main > section.mband{background:rgba(11,11,15,.85)}
+@supports (backdrop-filter:blur(4px)) or (-webkit-backdrop-filter:blur(4px)){
+  main > section{background:rgba(255,255,255,.84);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+  main > section.alt{background:rgba(248,242,248,.84)}
+  main > section.case{background:rgba(0,0,0,.66)}
+  main > section.mband{background:rgba(11,11,15,.7)}
 }
+/* gaps between sections: open windows onto the spin */
+main > section + section,main > .nums + section,main > section + .cta{margin-top:34vh}
+@media (max-width:760px){main > section + section,main > .nums + section,main > section + .cta{margin-top:26vh}}
 </style>
 </head>
 <body>
@@ -343,6 +353,8 @@ footer .in{border-top:1px solid rgba(255,255,255,.25);padding-top:16px}
     </nav>
   </div>
 </header>
+
+<div class="spinbg" id="spinbg" aria-hidden="true"><canvas id="spin-canvas"></canvas></div>
 
 <main id="top">
 
@@ -370,15 +382,6 @@ footer .in{border-top:1px solid rgba(255,255,255,.25);padding-top:16px}
       <div><b>500+</b><span>leadership coaching hours</span></div>
     </div>
   </div>
-
-  <section class="spin" id="spin" aria-label="360 spin">
-    <div class="spin-stick">
-      <div class="spin-glow" aria-hidden="true"></div>
-      <div class="spin-stage">
-        <canvas class="spin-canvas" id="spin-canvas" width="540" height="746" role="img" aria-label="Muhammad Husayn on a 360 spin platform" style="background-image:url(media/spin/f001.webp)"></canvas>
-      </div>
-    </div>
-  </section>
 
   <section id="offer">
     <div class="in">
@@ -912,38 +915,42 @@ footer .in{border-top:1px solid rgba(255,255,255,.25);padding-top:16px}
 })();
 </script>
 <script>
-/* Scroll-driven frame sequence: each scroll position shows one frame of the spin video. */
+/* Spin backdrop: one frame of the spin video per scroll position, from the end of the hero to the bottom of the page. */
 (function(){
-  var sec=document.getElementById('spin'),cv=document.getElementById('spin-canvas');
-  if(!sec||!cv||!cv.getContext)return;
-  var N=132,ctx=cv.getContext('2d'),imgs=new Array(N),cur=-1,ticking=false;
-  var caps=[].slice.call(sec.querySelectorAll('.spin-caps p')),bar=sec.querySelector('.spin-bar i');
-  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var wrap=document.getElementById('spinbg'),cv=document.getElementById('spin-canvas');
+  if(!wrap||!cv||!cv.getContext)return;
+  var N=132,ctx=cv.getContext('2d'),imgs=new Array(N),cur=-1,want=0,ticking=false;
+  var hero=document.querySelector('.hero3');
   function src(i){return 'media/spin/f'+('00'+(i+1)).slice(-3)+'.webp'}
   function load(i){if(imgs[i])return imgs[i];var im=new Image();im.decoding='async';im.src=src(i);im.onload=function(){if(i===want)draw(i)};return imgs[i]=im}
-  var want=0;
-  function size(){var r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);var w=Math.round(r.width*d),h=Math.round(r.height*d);if(w&&h&&(cv.width!==w||cv.height!==h)){cv.width=w;cv.height=h;cur=-1}}
+  function size(){var d=Math.min(window.devicePixelRatio||1,2),w=Math.round(window.innerWidth*d),h=Math.round(window.innerHeight*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;cur=-1}}
+  function ready(im){return im&&im.complete&&im.naturalWidth}
   function draw(i){
     var im=imgs[i];
-    if(!im||!im.complete||!im.naturalWidth){for(var k=i;k>=0;k--){if(imgs[k]&&imgs[k].complete&&imgs[k].naturalWidth){im=imgs[k];break}}}
-    if(!im||!im.naturalWidth)return;
-    var W=cv.width,H=cv.height,s=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;
-    ctx.drawImage(im,(W-w)/2,(H-h)/2,w,h);cur=i;cv.style.backgroundImage='none';
+    if(!ready(im)){for(var k=i;k>=0;k--){if(ready(imgs[k])){im=imgs[k];break}}}
+    if(!ready(im))return;
+    var W=cv.width,H=cv.height,iw=im.naturalWidth,ih=im.naturalHeight;
+    ctx.clearRect(0,0,W,H);
+    /* phones: fill the screen; wider screens: show the whole frame, centred, with soft light either side */
+    var s=(W/H<0.8)?Math.max(W/iw,H/ih):Math.min(W/iw,H/ih)*0.96,w=iw*s,h=ih*s,x=(W-w)/2,y=(H-h)/2;
+    if(W/H>=0.8){ctx.save();ctx.globalAlpha=.35;var b=Math.max(W/iw,H/ih);ctx.filter='blur(40px)';ctx.drawImage(im,(W-iw*b)/2,(H-ih*b)/2,iw*b,ih*b);ctx.restore();ctx.filter='none'}
+    ctx.drawImage(im,x,y,w,h);cur=i;
   }
-  function progress(){var r=sec.getBoundingClientRect(),run=sec.offsetHeight-window.innerHeight;return Math.min(1,Math.max(0,-r.top/(run>0?run:1)))}
+  function progress(){
+    var start=hero?hero.offsetTop+hero.offsetHeight*0.5:0,end=document.documentElement.scrollHeight-window.innerHeight;
+    return Math.min(1,Math.max(0,(window.scrollY-start)/Math.max(1,end-start)));
+  }
   function update(){
-    ticking=false;var p=progress(),i=Math.round(p*(N-1));want=i;load(i);
-    if(i!==cur)draw(i);
-    if(bar)bar.style.transform='scaleX('+p.toFixed(3)+')';
-    var c=Math.min(caps.length-1,Math.floor(p*caps.length));caps.forEach(function(e,j){e.classList.toggle('on',j===c)});
-    if(!reduce){var t=1-Math.min(1,p*4);cv.style.transform='rotateX('+(t*10).toFixed(2)+'deg) scale('+(0.92+0.08*(1-t)).toFixed(3)+')'}
+    ticking=false;
+    var past=!hero||window.scrollY>hero.offsetTop+hero.offsetHeight*0.4;wrap.classList.toggle('on',past);
+    var i=Math.round(progress()*(N-1));want=i;load(i);if(i!==cur)draw(i);
   }
   function onScroll(){if(!ticking){ticking=true;requestAnimationFrame(update)}}
-  function preload(){for(var i=0;i<N;i++)load(i)}
-  load(0);size();update();
-  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){preload();io.disconnect()}},{rootMargin:'150% 0px'});io.observe(sec)}else preload();
+  size();load(0);update();
+  var start=function(){for(var i=0;i<N;i++)load(i)};
+  if('requestIdleCallback' in window)requestIdleCallback(start,{timeout:2500});else setTimeout(start,1200);
   window.addEventListener('scroll',onScroll,{passive:true});
-  window.addEventListener('resize',function(){size();cur=-1;onScroll()});
+  window.addEventListener('resize',function(){size();onScroll()});
 })();
 </script>
 <script>
