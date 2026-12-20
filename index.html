@@ -315,26 +315,14 @@ footer .in{border-top:1px solid rgba(255,255,255,.25);padding-top:16px}
 .motion .hero3-text,.motion .hero3-bg{will-change:transform}
 /* Scroll-driven spin: frames from the Touchstone 2026 spin booth, scrubbed by scroll */
 .spin{position:relative;height:340vh;background:#07030d;color:#fff;padding:0}
-.spin-stick{position:sticky;top:55px;height:calc(100vh - 55px);height:calc(100svh - 55px);overflow:hidden;display:grid;grid-template-columns:1fr 1fr;align-items:center;max-width:1040px;margin:0 auto;padding:0 20px;gap:24px}
-.spin-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 55% at 70% 60%,rgba(176,21,143,.35),transparent 70%),radial-gradient(40% 40% at 80% 85%,rgba(0,163,180,.25),transparent 70%)}
-.spin-text{position:relative;z-index:1}
-.spin .eyebrow{color:#f6aee6}
-.spin h2{color:#fff;font-size:clamp(34px,5vw,58px);letter-spacing:-1.5px}
-.spin-caps{position:relative;margin-top:22px;min-height:5.4em}
-.spin-caps p{position:absolute;inset:0 auto auto 0;font-size:clamp(17px,2vw,20px);max-width:24em;opacity:0;transform:translateY(14px);transition:opacity .45s,transform .45s}
-.spin-caps p.on{opacity:.95;transform:none}
-.spin-hint{font-family:var(--font-mono);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin-top:10px}
-.spin-bar{height:3px;background:rgba(255,255,255,.15);border-radius:3px;margin-top:18px;max-width:260px;overflow:hidden}
-.spin-bar i{display:block;height:100%;width:100%;background:var(--grad);transform-origin:0 50%;transform:scaleX(0)}
+.spin-stick{position:sticky;top:55px;height:calc(100vh - 55px);height:calc(100svh - 55px);overflow:hidden;display:grid;grid-template-columns:1fr;align-items:center;max-width:1040px;margin:0 auto;padding:0 20px;gap:24px}
+.spin-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 55% at 50% 60%,rgba(176,21,143,.35),transparent 70%),radial-gradient(40% 40% at 60% 85%,rgba(0,163,180,.25),transparent 70%)}
 .spin-stage{position:relative;height:100%;display:flex;align-items:center;justify-content:center;perspective:1200px}
 .spin-canvas{display:block;height:min(86%,760px);aspect-ratio:540/966;max-width:100%;border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);background:#111 center/cover no-repeat;will-change:transform}
 @media (max-width:760px){
   .spin-stick{grid-template-columns:1fr;grid-template-rows:1fr auto;gap:0;padding:0}
   .spin-stage{grid-row:1/-1;grid-column:1}
   .spin-canvas{height:100%;width:100%;aspect-ratio:auto;border-radius:0;box-shadow:none;object-fit:cover}
-  .spin-text{grid-row:2;grid-column:1;padding:60px 20px 26px;background:linear-gradient(0deg,rgba(0,0,0,.85),rgba(0,0,0,.6) 60%,transparent)}
-  .spin h2{font-size:30px}
-  .spin-caps{min-height:4.8em;margin-top:12px}
 }
 </style>
 </head>
@@ -383,22 +371,11 @@ footer .in{border-top:1px solid rgba(255,255,255,.25);padding-top:16px}
     </div>
   </div>
 
-  <section class="spin" id="spin" aria-labelledby="spin-h">
+  <section class="spin" id="spin" aria-label="360 spin">
     <div class="spin-stick">
       <div class="spin-glow" aria-hidden="true"></div>
-      <div class="spin-text">
-        <p class="eyebrow">On stage</p>
-        <h2 id="spin-h">The Great Touchstone 2026</h2>
-        <div class="spin-caps" aria-live="off">
-          <p class="on">Annual event, centre stage on the 360 platform.</p>
-          <p>Same energy I bring to every training room.</p>
-          <p>From new hire to high performing leader.</p>
-        </div>
-        <div class="spin-bar" aria-hidden="true"><i></i></div>
-        <p class="spin-hint" aria-hidden="true">Scroll to turn</p>
-      </div>
       <div class="spin-stage">
-        <canvas class="spin-canvas" id="spin-canvas" width="540" height="966" role="img" aria-label="Muhammad Husayn on the 360 spin platform at The Great Touchstone annual event 2026" style="background-image:url(media/spin/f001.webp)"></canvas>
+        <canvas class="spin-canvas" id="spin-canvas" width="540" height="966" role="img" aria-label="Muhammad Husayn on a 360 spin platform" style="background-image:url(media/spin/f001.webp)"></canvas>
       </div>
     </div>
   </section>
