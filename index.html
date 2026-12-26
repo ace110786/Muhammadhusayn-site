@@ -319,16 +319,17 @@ main{overflow-x:clip}
 main > *{position:relative;background-color:var(--bg)}
 main > section.alt{background-color:var(--band)}
 .motion main > .turn{will-change:transform;backface-visibility:hidden}
-/* Spin clip beside the page: stays in view and turns frame by frame with the same scroll that turns the sections */
-.spinside{position:fixed;z-index:4;pointer-events:none;border-radius:16px;overflow:hidden;background:#111;box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.1);aspect-ratio:540/746;opacity:0;transform:translateY(16px) scale(.96);transition:opacity .5s,transform .5s}
-.spinside.on{opacity:1;transform:none}
-.spinside canvas{display:block;width:100%;height:100%}
-@media (min-width:900px){
-  body{padding-right:clamp(240px,26vw,360px)}
-  .bar,.hero3{margin-right:calc(-1 * clamp(240px,26vw,360px))}
-  .spinside{right:clamp(20px,2.5vw,40px);top:calc(55px + (100vh - 55px)/2);width:calc(clamp(240px,26vw,360px) - 2*clamp(20px,2.5vw,40px));translate:0 -50%;max-height:calc(100vh - 100px)}
+/* Scroll video section (layout from Ace's snippet): the stage stays on screen while you scroll 260vh,
+   and the clip moves one frame per scroll step. Frames are drawn to a canvas, which scrubs smoothly on phones. */
+main > .scroll-video-section{height:260vh;position:relative;background:#080808;padding:0}
+.scroll-video-stage{position:sticky;top:55px;height:calc(100vh - 55px);height:calc(100svh - 55px);display:grid;place-items:center;overflow:hidden;background:#080808}
+.scroll-video-stage canvas{position:absolute;inset:0;display:block;height:100%;width:100%}
+.scroll-video-hint{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);color:#fff;opacity:.75;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;transition:opacity .4s}
+@media (prefers-reduced-motion:reduce){
+  main > .scroll-video-section{height:auto}
+  .scroll-video-stage{position:relative;height:auto;padding:24px 0}
+  .scroll-video-stage canvas{position:static;width:min(100%,540px);height:auto;aspect-ratio:540/748;margin:0 auto}
 }
-@media (max-width:899px){.spinside{right:12px;bottom:14px;width:96px;border-radius:12px}}
 </style>
 </head>
 <body>
@@ -348,8 +349,6 @@ main > section.alt{background-color:var(--band)}
     </nav>
   </div>
 </header>
-
-<div class="spinside" id="spinside" aria-hidden="true"><canvas id="spin-canvas" width="540" height="746"></canvas></div>
 
 <main id="top">
 
@@ -378,6 +377,12 @@ main > section.alt{background-color:var(--band)}
     </div>
   </div>
 
+  <section class="scroll-video-section" id="event-scroll" aria-label="360 spin">
+    <div class="scroll-video-stage">
+      <canvas id="event-video" width="540" height="746" role="img" aria-label="Muhammad Husayn on a 360 spin platform"></canvas>
+      <div class="scroll-video-hint">Scroll to explore</div>
+    </div>
+  </section>
   <section id="offer">
     <div class="in">
       <p class="eyebrow">Work with me</p>
@@ -960,7 +965,7 @@ main > section.alt{background-color:var(--band)}
 
   /* 3. Spin the page: every band after the hero turns in on a vertical axis as it arrives, faces you while you read it,
      and turns away as it leaves, like the camera going round the spin booth. */
-  var turns=q('main > *').filter(function(el){return !el.classList.contains('hero3')});
+  var turns=q('main > *').filter(function(el){return !el.classList.contains('hero3')&&el.id!=='event-scroll'});
   turns.forEach(function(el){el.classList.add('turn')});
   var live=new Set();
   var tio=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)live.add(e.target);else live.delete(e.target)})},{rootMargin:'20% 0px'});
@@ -991,30 +996,29 @@ main > section.alt{background-color:var(--band)}
 })();
 </script>
 <script>
-/* Spin clip beside the page: one frame per scroll position, from the end of the hero to the bottom of the page,
-   so the clip turns in step with the sections turning. */
+/* Scroll video: scroll position through the section picks the frame (same maths as the pasted snippet's currentTime). */
 (function(){
-  var box=document.getElementById('spinside'),cv=document.getElementById('spin-canvas');
-  if(!box||!cv||!cv.getContext)return;
-  var N=132,ctx=cv.getContext('2d'),imgs=new Array(N),cur=-1,want=0,ticking=false,hero=document.querySelector('.hero3');
+  var section=document.getElementById('event-scroll'),cv=document.getElementById('event-video');
+  if(!section||!cv||!cv.getContext)return;
+  var N=132,ctx=cv.getContext('2d'),imgs=new Array(N),cur=-1,want=0,ticking=false,hint=section.querySelector('.scroll-video-hint');
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function src(i){return 'media/spin/f'+('00'+(i+1)).slice(-3)+'.webp'}
   function ok(im){return im&&im.complete&&im.naturalWidth}
   function load(i){if(imgs[i])return imgs[i];var im=new Image();im.decoding='async';im.src=src(i);im.onload=function(){if(i===want)draw(i)};return imgs[i]=im}
-  function size(){var d=Math.min(window.devicePixelRatio||1,2),w=Math.round(box.offsetWidth*d),h=Math.round(box.offsetHeight*d);if(w&&h&&(cv.width!==w||cv.height!==h)){cv.width=w;cv.height=h;cur=-1}}
+  function size(){if(reduce)return;var d=Math.min(window.devicePixelRatio||1,2),w=Math.round(cv.offsetWidth*d),h=Math.round(cv.offsetHeight*d);if(w&&h&&(cv.width!==w||cv.height!==h)){cv.width=w;cv.height=h;cur=-1}}
   function draw(i){var im=imgs[i];if(!ok(im))for(var k=i;k>=0;k--)if(ok(imgs[k])){im=imgs[k];break}
-    if(!ok(im))return;var W=cv.width,H=cv.height,s=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;
-    ctx.drawImage(im,(W-w)/2,(H-h)/2,w,h);cur=i}
+    if(!ok(im))return;var W=cv.width,H=cv.height,s=Math.min(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;
+    ctx.clearRect(0,0,W,H);ctx.drawImage(im,(W-w)/2,(H-h)/2,w,h);cur=i}
   function update(){
-    ticking=false;
-    var start=hero?hero.offsetTop+hero.offsetHeight*0.5:0,end=document.documentElement.scrollHeight-window.innerHeight;
-    box.classList.toggle('on',window.scrollY>start-10);
-    var p=Math.min(1,Math.max(0,(window.scrollY-start)/Math.max(1,end-start))),i=Math.round(p*(N-1));
+    ticking=false;size();var r=section.getBoundingClientRect(),travel=section.offsetHeight-window.innerHeight;
+    var p=Math.min(1,Math.max(0,-r.top/(travel>0?travel:1))),i=Math.round(p*(N-1));
+    if(hint)hint.style.opacity=p>0.05?'0':'';
     want=i;load(i);if(i!==cur)draw(i);
   }
   function onScroll(){if(!ticking){ticking=true;requestAnimationFrame(update)}}
   size();load(0);update();
-  var all=function(){for(var i=0;i<N;i++)load(i)};
-  if('requestIdleCallback' in window)requestIdleCallback(all,{timeout:2500});else setTimeout(all,1200);
+  if(reduce)return;
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){for(var i=0;i<N;i++)load(i);io.disconnect()}},{rootMargin:'150% 0px'});io.observe(section)}
   window.addEventListener('scroll',onScroll,{passive:true});
   window.addEventListener('resize',function(){size();onScroll()});
 })();
